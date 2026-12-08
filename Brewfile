@@ -14,6 +14,6 @@ brew "zoxide"
 cask "font-meslo-lg-nerd-font"
 
 # These apps may already have been installed outside Homebrew.
-{ "ghostty" => "Ghostty.app", "cmux" => "cmux.app" }.each do |name, app|
+{ "ghostty" => "Ghostty.app", "cmux" => "cmux.app", "raycast" => "Raycast.app" }.each do |name, app|
   cask name unless ["/Applications", File.expand_path("~/Applications")].any? { |dir| File.directory?(File.join(dir, app)) }
 end

@@ -27,6 +27,10 @@ The [Brewfile](Brewfile) lists the apps, fonts, and CLI tools. The [Neovim confi
 
 **Already have a Neovim config?** Setup stops if the config directory exists separately. Move it to an unused backup path, rerun `./setup`, and merge any settings you want to keep. For example, if `~/.config/nvim.backup` is unused, run `mv ~/.config/nvim ~/.config/nvim.backup`. Use your config directory instead if you set `XDG_CONFIG_HOME`.
 
+## Raycast
+
+Setup installs Raycast on a fresh Mac. To bring over your hotkeys, extensions, and other settings, run **Export Settings & Data** in Raycast on your existing Mac, then **Import Settings & Data** on the new one. Raycast Pro users can also enable [Cloud Sync](https://manual.raycast.com/cloud-sync).
+
 ## AeroSpace
 
 On a new Mac, open AeroSpace once and grant it access in **System Settings → Privacy & Security → Accessibility**. AeroSpace starts at login and launches JankyBorders. Run `aerospace reload-config` after pulling config changes.
