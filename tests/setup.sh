@@ -7,7 +7,7 @@ trap 'rm -rf "$scratch"' EXIT
 export HOME="$scratch/home"
 export XDG_CONFIG_HOME="$HOME/.config" ZDOTDIR="$HOME"
 mkdir -p "$HOME" "$scratch/bin" "$scratch/repo"
-cp -R "$repo/Brewfile" "$repo/setup" "$repo/ghostty" "$repo/zsh" "$repo/nvim" "$scratch/repo/"
+cp -R "$repo/Brewfile" "$repo/setup" "$repo/ghostty" "$repo/zsh" "$repo/nvim" "$repo/aerospace" "$repo/bin" "$scratch/repo/"
 cd "$scratch/repo"
 cat > "$scratch/bin/brew" <<'BREW'
 #!/bin/sh
@@ -35,11 +35,19 @@ if ./setup > "$scratch/conflict" 2>&1; then exit 1; fi
 grep -Fq "$XDG_CONFIG_HOME/nvim" "$scratch/conflict"
 [[ "$(cat "$XDG_CONFIG_HOME/nvim/init.lua")" == '-- existing config' && ! -e "$HOME/brew.calls" ]]
 mv "$XDG_CONFIG_HOME/nvim" "$scratch/nvim-backup"
+mkdir -p "$XDG_CONFIG_HOME/aerospace"
+touch "$XDG_CONFIG_HOME/aerospace/aerospace.toml"
+if ./setup > "$scratch/conflict" 2>&1; then exit 1; fi
+grep -Fq "$XDG_CONFIG_HOME/aerospace/aerospace.toml" "$scratch/conflict"
+[[ ! -e "$HOME/brew.calls" ]]
+rm "$XDG_CONFIG_HOME/aerospace/aerospace.toml"
 ./setup
 [[ -L "$HOME/.p10k.zsh" && "$HOME/.p10k.zsh" -ef zsh/p10k.zsh ]]
 [[ -L "$XDG_CONFIG_HOME/ghostty/config" && "$XDG_CONFIG_HOME/ghostty/config" -ef ghostty/config ]]
 [[ -L "$XDG_CONFIG_HOME/zsh/personal.zsh" && "$XDG_CONFIG_HOME/zsh/personal.zsh" -ef zsh/personal.zsh ]]
 [[ -L "$XDG_CONFIG_HOME/nvim" && "$XDG_CONFIG_HOME/nvim" -ef nvim ]]
+[[ -L "$HOME/.aerospace.toml" && "$HOME/.aerospace.toml" -ef aerospace/aerospace.toml ]]
+[[ -L "$HOME/.local/bin/ff" && "$HOME/.local/bin/ff" -ef bin/ff && -x "$HOME/.local/bin/ff" ]]
 [[ -f "$XDG_CONFIG_HOME/nvim/lua/custom/plugins/diffview.lua" && -f "$XDG_CONFIG_HOME/nvim/nvim-pack-lock.json" ]]
 echo '# local edit' >> "$HOME/.p10k.zsh"
 grep -qF '# local edit' zsh/p10k.zsh

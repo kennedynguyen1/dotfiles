@@ -1,0 +1,26 @@
+#!/bin/zsh
+# AeroSpace launches this script outside an interactive shell.
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+if [[ $1 == --popup ]]; then
+    result=$(mktemp -t aerospace-ff) || exit 1
+    trap 'rm -f "$result"' EXIT
+    # Wait for the temporary Ghostty instance to quit before transferring focus.
+    /usr/bin/open -Wna Ghostty --args --title="AeroSpace window search" -e "${0:A}" --write-selection "$result" || exit 1
+    if IFS= read -r window_id < "$result"; then
+        # macOS can reactivate the previous app just after open -W returns.
+        sleep 0.25
+        aerospace focus --window-id "$window_id"
+        exit $?
+    fi
+    exit 0
+fi
+
+windows=$(aerospace list-windows --all --format $'%{window-id}\t%{workspace}\t%{app-name}\t%{window-title}') || exit 1
+selection=$(print -r -- "$windows" | awk -F '\t' '!( $3 == "Ghostty" && $4 == "AeroSpace window search" )' |
+    fzf --delimiter=$'\t' --with-nth=2.. --layout=reverse --prompt='Find window > ') || exit 0
+window_id=${selection%%$'\t'*}
+if [[ $1 == --write-selection ]]; then
+    print -r -- "$window_id" > "$2"
+else
+    exec aerospace focus --window-id "$window_id"
+fi

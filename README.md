@@ -1,6 +1,6 @@
 # macOS dotfiles
 
-Keep your terminal settings in Git and use them across Macs. Run `./setup` on each Mac to install the tools and link Ghostty, Zsh, and Neovim to this repo. Edit a setting once, then commit, push, and pull to use it on another Mac.
+Keep your terminal and window settings in Git and use them across Macs. Run `./setup` on each Mac to install the tools and link AeroSpace, Ghostty, Zsh, and Neovim to this repo. Edit a setting once, then commit, push, and pull to use it on another Mac.
 
 ## Set up a Mac
 
@@ -16,6 +16,8 @@ Open a fresh Zsh shell. Keep the clone in place because the live config paths be
 
 | Edit in the repo | Live config on your Mac | What it controls |
 | --- | --- | --- |
+| [aerospace/aerospace.toml](aerospace/aerospace.toml) | `~/.aerospace.toml` | Workspace shortcuts, floating rules, and JankyBorders |
+| [bin/ff](bin/ff) | `~/.local/bin/ff` | Search windows across workspaces with Ghostty and fzf |
 | [ghostty/config](ghostty/config) | `~/.config/ghostty/config` | Font and colors in Ghostty and cmux |
 | [nvim/](nvim/) | `~/.config/nvim` | Kickstart, keymaps, Diffview, and plugin versions |
 | [zsh/p10k.zsh](zsh/p10k.zsh) | `~/.p10k.zsh` | Powerlevel10k prompt |
@@ -24,6 +26,18 @@ Open a fresh Zsh shell. Keep the clone in place because the live config paths be
 The [Brewfile](Brewfile) lists the apps, fonts, and CLI tools. The [Neovim config](nvim/init.lua) is based on [Kickstart](https://github.com/nvim-lua/kickstart.nvim) and includes Diffview (`Space d o` to open, `Space d c` to close). On first launch, allow Neovim to install the plugins listed in its [lockfile](nvim/nvim-pack-lock.json).
 
 **Already have a Neovim config?** Setup stops if the config directory exists separately. Move it to an unused backup path, rerun `./setup`, and merge any settings you want to keep. For example, if `~/.config/nvim.backup` is unused, run `mv ~/.config/nvim ~/.config/nvim.backup`. Use your config directory instead if you set `XDG_CONFIG_HOME`.
+
+## AeroSpace
+
+On a new Mac, open AeroSpace once and grant it access in **System Settings → Privacy & Security → Accessibility**. AeroSpace starts at login and launches JankyBorders. Run `aerospace reload-config` after pulling config changes.
+
+| Shortcut | Action |
+| --- | --- |
+| Option+F | Search open windows by app or title. Return focuses the selection, Esc cancels. |
+| Option+G | Open or focus Ghostty. |
+| Option+1–9 or Option+0 | Focus workspace 1–9 or 10. Add Shift to send the current window there. |
+| Control+Option+Tab | Focus the next monitor. |
+| Option+Shift+Tab | Move the current workspace to the next monitor. |
 
 ## Sync a change
 

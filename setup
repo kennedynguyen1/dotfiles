@@ -19,8 +19,14 @@ if ! /usr/bin/shlock -p "$$" -f "$lock"; then
 fi
 trap 'rm -f "$lock"' EXIT
 
-sources=("$repo/zsh/p10k.zsh" "$repo/ghostty/config" "$repo/zsh/personal.zsh" "$repo/nvim")
-targets=("$HOME/.p10k.zsh" "$config/ghostty/config" "$config/zsh/personal.zsh" "$config/nvim")
+sources=("$repo/zsh/p10k.zsh" "$repo/ghostty/config" "$repo/zsh/personal.zsh" "$repo/nvim" "$repo/aerospace/aerospace.toml" "$repo/bin/ff")
+targets=("$HOME/.p10k.zsh" "$config/ghostty/config" "$config/zsh/personal.zsh" "$config/nvim" "$HOME/.aerospace.toml" "$HOME/.local/bin/ff")
+
+# AeroSpace rejects having both config locations at once.
+if [[ -e "$config/aerospace/aerospace.toml" ]]; then
+  echo "AeroSpace config already exists at $config/aerospace/aerospace.toml. Reconcile it with $repo/aerospace/aerospace.toml before setup." >&2
+  exit 1
+fi
 
 # Inspect every destination before installing or linking anything.
 for i in "${!targets[@]}"; do
