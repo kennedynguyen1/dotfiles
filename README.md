@@ -1,10 +1,10 @@
 # macOS dotfiles
 
-Keep your terminal and window settings in Git and use them across Macs. Run `./setup` on each Mac to install the tools and link AeroSpace, Ghostty, Zsh, and Neovim to this repo. Edit a setting once, then commit, push, and pull to use it on another Mac.
+Personal configuration for a consistent terminal, editor, and window-management setup across Macs.
 
-## Set up a Mac
+## Setup
 
-Use macOS with Zsh, Git, and [Homebrew](https://brew.sh). Follow Homebrew’s `shellenv` instructions so `brew` is available in your shell. Install Apple’s Command Line Tools with `xcode-select --install` if needed for Git and native plugin builds. Then run the following commands. To sync your own changes, fork this repo first and use your fork’s URL.
+Requires macOS, Zsh, Git, and [Homebrew](https://brew.sh) on `PATH`. Install Apple’s Command Line Tools with `xcode-select --install` if needed. Fork this repo and use your fork’s URL to sync your own changes.
 
 ```sh
 git clone https://github.com/kennedynguyen1/dotfiles.git ~/dotfiles
@@ -12,85 +12,64 @@ cd ~/dotfiles
 ./setup
 ```
 
-The window picker also needs Python 3 with the standard `curses` module. Verify it with `python3 -c "import curses"`. If Python is missing, install it with `brew install python`. Python is currently an explicit prerequisite outside the Brewfile.
+Setup installs missing packages from the [Brewfile](Brewfile), links configuration, and adds a source line to `.zshrc`. Existing conflicting configs must be backed up and moved aside first. Keep the clone in place and open a fresh shell after setup.
 
-Open a fresh Zsh shell. Keep the clone in place because the live config paths below are symlinks to files in the clone. If an existing file conflicts, setup stops and shows you where to look. Resolve every conflict before rerunning setup. An identical regular file is replaced with a symlink. Setup appends a source line to `${ZDOTDIR:-$HOME}/.zshrc` and respects `XDG_CONFIG_HOME` for Ghostty, Zsh, and Neovim. It uses `brew bundle` with `--no-upgrade`, so rerunning setup installs missing packages while package upgrades remain a separate step. A failed package install can leave some packages installed, and setup can be rerun after resolving the failure.
+The window picker also requires Python 3. Check with `python3 -c 'import curses'` and install with `brew install python` if needed.
 
-| Edit in the repo | Live config on your Mac | What it controls |
-| --- | --- | --- |
-| [aerospace/aerospace.toml](aerospace/aerospace.toml) | `~/.aerospace.toml` | Workspace shortcuts, floating rules, and JankyBorders |
-| [bin/ff](bin/ff) | `~/.local/bin/ff` | Search windows across workspaces with Ghostty and fzf |
-| [ghostty/config](ghostty/config) | `~/.config/ghostty/config` | Font and colors in Ghostty and cmux |
-| [nvim/](nvim/) | `~/.config/nvim` | Kickstart, keymaps, Diffview, and plugin versions |
-| [zsh/p10k.zsh](zsh/p10k.zsh) | `~/.p10k.zsh` | Powerlevel10k prompt |
-| [zsh/personal.zsh](zsh/personal.zsh) | `~/.config/zsh/personal.zsh` | Shell plugins and worktree commands |
+Open AeroSpace and grant **System Settings → Privacy & Security → Accessibility** access. It starts at login and launches JankyBorders. Transfer Raycast settings using its **Export Settings & Data** and **Import Settings & Data** commands.
 
-The [Brewfile](Brewfile) lists the apps, fonts, and CLI tools. The [Neovim config](nvim/init.lua) is based on [Kickstart](https://github.com/nvim-lua/kickstart.nvim) and includes Diffview (`Space d o` to open, `Space d c` to close). This config requires Neovim 0.12 or newer and its built-in `vim.pack` manager. Check `nvim --version` before launching it. On first launch, allow Neovim to install the plugins listed in its [lockfile](nvim/nvim-pack-lock.json). Plugin downloads, Mason tools, and Tree-sitter parser installation need network access. Run `:checkhealth kickstart` and `:Mason` to diagnose missing tools. Optional debug, lint, indent guides, and autopairs modules are disabled in `nvim/init.lua`.
+## Configuration
 
-**Already have a Neovim config?** Setup stops if the config directory exists separately. Move it to an unused backup path, rerun `./setup`, and merge any settings you want to keep. For example, if `~/.config/nvim.backup` is unused, run `mv ~/.config/nvim ~/.config/nvim.backup`. Use your config directory instead if you set `XDG_CONFIG_HOME`.
+| Source | Linked location |
+| --- | --- |
+| [aerospace/aerospace.toml](aerospace/aerospace.toml) | `~/.aerospace.toml` |
+| [bin/ff](bin/ff) | `~/.local/bin/ff` |
+| [ghostty/config](ghostty/config) | `~/.config/ghostty/config` |
+| [nvim/](nvim/) | `~/.config/nvim` |
+| [zsh/p10k.zsh](zsh/p10k.zsh) | `~/.p10k.zsh` |
+| [zsh/personal.zsh](zsh/personal.zsh) | `~/.config/zsh/personal.zsh` |
 
-## Raycast
+Setup respects `XDG_CONFIG_HOME` and `ZDOTDIR`. Neovim requires version 0.12+ and downloads plugins and tools on first launch. Run `:checkhealth kickstart` to diagnose setup issues.
 
-Setup installs Raycast on a fresh Mac. To bring over your hotkeys, extensions, and other settings, run **Export Settings & Data** in Raycast on your existing Mac, then **Import Settings & Data** on the new one. Raycast Pro users can also enable [Cloud Sync](https://manual.raycast.com/cloud-sync).
-
-## AeroSpace
-
-On a new Mac, open AeroSpace once and grant it access in **System Settings → Privacy & Security → Accessibility**. AeroSpace starts at login and launches JankyBorders. Run `aerospace reload-config` after pulling config changes.
+## Shortcuts
 
 | Shortcut | Action |
 | --- | --- |
-| Option+F | Browse the main display first, with numbered then alphabetic workspaces under each display, or type to filter. Arrow keys select a window, Return focuses it, and Esc cancels. |
+| Option+F | Search windows across displays and workspaces. Use arrows to select, Return to focus, and Esc to cancel. |
 | Option+G | Open or focus Ghostty. |
-| Option+1–9 or Option+0 | Focus workspace 1–9 or 10. Add Shift to send the current window there. |
+| Option+1–9 / Option+0 | Focus workspace 1–9 / 10. Add Shift to move the current window there. |
 | Control+Option+Tab | Focus the next monitor. |
-| Option+Shift+Tab | Move the current workspace to the next monitor. |
+| Option+Shift+Tab | Move the workspace to the next monitor. |
+| Space d o / Space d c | Open / close Diffview in Neovim. |
 
-The picker captures the window list when opened. Close and reopen it to see windows created or moved since that snapshot. Run `python3 ~/.local/bin/ff` in a terminal to inspect errors if Option+F fails.
+Reopen the window picker to refresh its snapshot. Run `python3 ~/.local/bin/ff` in a terminal to inspect errors.
 
-## Sync a change
+## cmux worktrees
 
-For example, edit the font size in `~/dotfiles/ghostty/config`. On the Mac where you made the change, run:
+Install Claude Code or Codex separately, start cmux, and run these commands from a Git repository.
 
-```sh
-cd ~/dotfiles
-git diff
-git add ghostty/config
-git commit -m "Adjust terminal font size"
-git push
-```
-
-On your other Mac, run `git -C ~/dotfiles pull --ff-only`. The linked files update immediately. Reload your terminal config to see appearance changes, or open a fresh shell for Zsh changes. Restart Neovim for editor changes. Rerun `./setup` when packages or config links change.
-
-Neovim plugin updates use `:lua vim.pack.update()`. Review and commit changes to `nvim/nvim-pack-lock.json` with the config changes, then restart Neovim on each Mac. The lockfile records plugin revisions. Homebrew packages, Mason tools, and parser downloads have their own update lifecycles.
-
-Keep credentials, tokens, `.env` files, and machine-specific secrets outside this repository. Review `git diff --cached` before committing personal settings.
-
-## Optional cmux worktree commands
-
-Install your preferred agent CLI separately. In cmux, open a shell in your project and run:
-
-```sh
-cwt fix/login claude
-```
-
-This opens Neovim and Claude Code side by side. If the branch already has a checkout, `cwt` reuses it wherever it lives. Otherwise it creates `../wt-fix-login`. New branches start at the latest commit on the default branch of `origin`. An existing local branch keeps its current commit, and a remote-only branch is checked out with tracking. Start cmux before using `cwt` and ensure `cmux`, `nvim`, and the chosen agent CLI are on `PATH`.
-
-| Command | What it does |
+| Command | Action |
 | --- | --- |
-| `cwt fix/login codex` | Open the same branch in a fresh workspace with Codex. |
-| `git worktree list` | List checked-out branches and their folders. |
-| `dwt fix/login` | Remove the clean checkout and keep the branch. |
-| `dwt` | Remove the current task checkout, or list checkouts if you’re in the primary one. |
+| `cwt fix/login claude` | Open Neovim and Claude Code side by side. |
+| `cwt fix/login codex` | Open Neovim and Codex side by side. |
+| `git worktree list` | List checkouts. |
+| `dwt fix/login` | Remove a clean checkout and keep its branch. |
+| `dwt` | Remove the current task checkout, or list checkouts from the primary one. |
 
-In a Zsh terminal or as the agent argument to `cwt`, use lowercase `claude` and `codex` for normal permissions. Uppercase `CLAUDE` and `CODEX` bypass approval prompts. `CODEX` also disables sandboxing.
+`cwt` reuses existing checkouts or creates a sibling such as `../wt-fix-login`. New branches start from the default branch of `origin`. Both helpers require access to `origin` when configured and protect the primary checkout, `main`, and the remote default branch.
 
-Before cleanup, save your edits and stop the agent. An ignored file such as `.env` is deleted along with its worktree, so keep a copy of anything you need.
+Uppercase `CLAUDE` and `CODEX` bypass approval prompts. `CODEX` also disables sandboxing. Before removing a worktree, stop its agent and back up ignored files such as `.env`, which are deleted with the checkout.
 
-Both helpers query `origin` when that remote exists, including when reopening or removing a local worktree. They require working network access and Git authentication in that case. They protect `main`, the default branch of `origin`, and the primary checkout. Branches such as `fix/login` and `fix-login` map to the same sibling folder, so use distinct names or an existing checkout at another path. If cmux fails to launch, the created worktree remains available and retrying `cwt` reuses it.
+## Maintenance
 
-## Validate changes
+Commit and push config changes, then run `git -C ~/dotfiles pull --ff-only` on other Macs. Keep secrets outside the repo and review staged changes before committing.
 
-Run these checks from the repository root on macOS before committing setup or shell changes.
+- Reload AeroSpace with `aerospace reload-config`.
+- Reload terminal settings, open a fresh Zsh shell, or restart Neovim as appropriate.
+- Rerun `./setup` for package or link changes. Upgrade packages separately with Homebrew.
+- Update Neovim plugins with `:lua vim.pack.update()` and commit the updated [lockfile](nvim/nvim-pack-lock.json).
+
+Run the existing checks on macOS before changing setup or worktree helpers. They use temporary directories and mocked external commands.
 
 ```sh
 bash -n setup tests/setup.sh
@@ -99,8 +78,4 @@ bash tests/setup.sh
 zsh -f tests/cwt.zsh
 ```
 
-The setup suite uses a disposable home and a fake Homebrew command. The worktree suite uses temporary Git repositories and fake cmux and agent commands. It requires Python 3. These suites cover conflict handling, repeat setup runs, branch protection, dirty worktrees, and launch failures. Validate GUI behavior separately in AeroSpace, Ghostty, and cmux. The window picker currently has no committed automated test suite.
-
-## Remove the configuration
-
-Before moving or deleting the clone, use `ls -l` to inspect the live paths in the table above. Remove each symlink that points to this clone and restore any saved configuration. Remove the source line for `personal.zsh` from `${ZDOTDIR:-$HOME}/.zshrc`, then open a fresh shell. Disable AeroSpace’s start at login setting before removing its config if you also want to stop automatic startup. Installed Homebrew packages can be managed separately with Homebrew.
+To remove the configuration, inspect the linked paths above, remove symlinks pointing to this clone, restore backups, and remove the `personal.zsh` source line from `.zshrc`. Disable AeroSpace’s start at login setting if desired before deleting the clone.
