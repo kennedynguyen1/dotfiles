@@ -52,7 +52,7 @@ automatically-unhide-macos-hidden-apps = false
 # even when they are invisible.
 # This config option is only available since 'config-version = 2'
 # Fallback value (if you omit the key): persistent-workspaces = []
-persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B",
+persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "A", "B",
                          "C", "D", "E", "F", "G", "I", "M", "N", "O", "P", "Q",
                          "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
 
@@ -81,6 +81,9 @@ gaps.outer.left =       3
 gaps.outer.bottom =     3
 gaps.outer.top =        3
 gaps.outer.right =      3
+
+[workspace-to-monitor-force-assignment]
+    10 = 'built-in'
 
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
