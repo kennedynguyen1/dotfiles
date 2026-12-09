@@ -1,26 +1,218 @@
-#!/bin/zsh
-# AeroSpace launches this script outside an interactive shell.
-export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
-if [[ $1 == --popup ]]; then
-    result=$(mktemp -t aerospace-ff) || exit 1
-    trap 'rm -f "$result"' EXIT
-    # Wait for the temporary Ghostty instance to quit before transferring focus.
-    /usr/bin/open -Wna Ghostty --args --title="AeroSpace window search" -e "${0:A}" --write-selection "$result" || exit 1
-    if IFS= read -r window_id < "$result"; then
-        # macOS can reactivate the previous app just after open -W returns.
-        sleep 0.25
-        aerospace focus --window-id "$window_id"
-        exit $?
-    fi
-    exit 0
-fi
+#!/usr/bin/python3
+"""Search AeroSpace windows grouped by their current monitor and workspace."""
+from collections import namedtuple
+import curses
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unicodedata
 
-windows=$(aerospace list-windows --all --format $'%{window-id}\t%{workspace}\t%{app-name}\t%{window-title}') || exit 1
-selection=$(print -r -- "$windows" | awk -F '\t' '!( $3 == "Ghostty" && $4 == "AeroSpace window search" )' |
-    fzf --delimiter=$'\t' --with-nth=2.. --layout=reverse --prompt='Find window > ') || exit 0
-window_id=${selection%%$'\t'*}
-if [[ $1 == --write-selection ]]; then
-    print -r -- "$window_id" > "$2"
-else
-    exec aerospace focus --window-id "$window_id"
-fi
+os.environ["PATH"] += ":/opt/homebrew/bin:/usr/local/bin"
+TITLE = "AeroSpace window search"
+Row = namedtuple("Row", "kind label detail window_id", defaults=("", None))
+
+
+def listing(command, args, fields):
+    fmt = " ".join("%{" + field + "}" for field in fields.split())
+    return json.loads(subprocess.check_output(["aerospace", command, *args, "--json", "--format", fmt]))
+
+
+def snapshot():
+    monitors = listing("list-monitors", [], "monitor-id monitor-name monitor-is-main")
+    spaces = listing("list-workspaces", ["--monitor", "all"], "workspace monitor-id workspace-is-visible")
+    windows = listing("list-windows", ["--all"], "window-id workspace app-name window-title")
+    focused = subprocess.run(["aerospace", "list-windows", "--focused", "--format", "%{window-id}"],
+                             capture_output=True, text=True).stdout.strip()
+    return dict(monitors=monitors, spaces=spaces, windows=windows, focused=focused)
+
+
+def clean(text):
+    return " ".join((text or "").split())
+
+
+def workspace_order(space):
+    name = space["workspace"]
+    if name.isdecimal():
+        return (0, int(name), name)
+    return (1, name.casefold(), name)
+
+
+def clipped(text, limit):
+    """Truncate to terminal columns, including wide characters in titles."""
+    end = 0
+    for i, char in enumerate(text):
+        previous = end
+        end += 0 if unicodedata.combining(char) else 1 + (unicodedata.east_asian_width(char) in "WF")
+        if end > limit:
+            return text[:i - 1 if previous == limit else i] + "…" if limit > 0 else ""
+    return text
+
+
+def rows_for(data, query):
+    monitors = {m["monitor-id"]: m["monitor-name"] for m in data["monitors"]}
+    spaces = {s["workspace"]: s for s in data["spaces"]}
+    windows = [w for w in data["windows"] if w["workspace"] in spaces]
+    if query:
+        lines = []
+        for w in windows:
+            space = w["workspace"]
+            monitor = monitors.get(spaces[space]["monitor-id"], "")
+            lines.append(f"{w['window-id']}\t{clean(w['app-name'])}\t{clean(w['window-title'])}\tWorkspace {space}\t{monitor}")
+        result = subprocess.run(["fzf", "--filter", query, "--delimiter=\t", "--nth=2.."],
+                                input="\n".join(lines), text=True, capture_output=True)
+        if result.returncode not in (0, 1):
+            raise RuntimeError(result.stderr.strip() or "Window search failed")
+        matches = {line.partition("\t")[0] for line in result.stdout.splitlines()}
+        windows = [w for w in windows if str(w["window-id"]) in matches]
+
+    rows = []
+    ordered_spaces = sorted(spaces.values(), key=workspace_order)
+    for monitor in sorted(data["monitors"], key=lambda m: (not m["monitor-is-main"], m["monitor-id"])):
+        group = []
+        for space in ordered_spaces:
+            name = space["workspace"]
+            if space["monitor-id"] != monitor["monitor-id"]:
+                continue
+            members = [w for w in windows if w["workspace"] == name]
+            visible = space["workspace-is-visible"]
+            if not members and (query or not visible):
+                continue
+            status = "on screen" if visible else ""
+            if not members:
+                status += " · empty"
+            group.append(Row("workspace", f"Workspace {name}", status))
+            for w in members:
+                title = clean(w["window-title"])
+                app = clean(w["app-name"])
+                group.append(Row("window", app, title if title != app else "", str(w["window-id"])))
+        if group:
+            if rows:
+                rows.append(Row("space", ""))
+            rows.append(Row("monitor", monitor["monitor-name"], "Main display" if monitor["monitor-is-main"] else ""))
+            rows.extend(group)
+    return rows
+
+
+def picker(screen, data):
+    curses.curs_set(0)
+    curses.set_escdelay(35)
+    if curses.has_colors():
+        curses.start_color()
+        curses.use_default_colors()
+        curses.init_pair(1, curses.COLOR_CYAN, -1)
+    accent = curses.color_pair(1) if curses.has_colors() else 0
+    query = ""
+    rows = rows_for(data, query)
+    selected = data["focused"]
+    top = 0
+    first_frame = True
+    while True:
+        height, width = screen.getmaxyx()
+
+        def put(y, x, text, attr=0):
+            if 0 <= y < height and 0 <= x < width - 1:
+                try:
+                    screen.addstr(y, x, clipped(text, width - x - 1), attr)
+                except curses.error:
+                    pass  # The terminal may resize during a redraw.
+
+        capacity = max(1, height - 4)
+        choices = [(i, row.window_id) for i, row in enumerate(rows) if row.window_id]
+        ids = [wid for _, wid in choices]
+        if selected not in ids:
+            selected = ids[0] if ids else None
+        if selected:
+            pos = choices[ids.index(selected)][0]
+            if first_frame and pos >= capacity:
+                selected = ids[0]
+            else:
+                top = max(0, min(top, pos))
+                if pos >= top + capacity:
+                    top = pos - capacity + 1
+        first_frame = False
+        top = min(top, max(0, len(rows) - capacity))
+        screen.erase()
+        put(0, 1, "Search", accent | curses.A_BOLD)
+        put(0, 9, query or "App, title, or workspace…", curses.A_NORMAL if query else curses.A_DIM)
+        if top and rows[top].kind in ("workspace", "window"):
+            monitor = next(row.label for row in reversed(rows[:top]) if row.kind == "monitor")
+            context = monitor
+            if rows[top].kind == "window":
+                space = next(row.label for row in reversed(rows[:top]) if row.kind == "workspace")
+                context += "  /  " + space
+            put(1, 1, context, accent)
+        app_width = min(22, max(8, width // 3))
+        for y, row in enumerate(rows[top:top + capacity], 2):
+            if row.kind == "monitor":
+                heading = "  ·  ".join(filter(None, (row.label, row.detail)))
+                put(y, 0, heading + "  " + "─" * max(0, width - len(heading) - 4), accent | curses.A_BOLD)
+            elif row.kind == "workspace":
+                put(y, 1, row.label, curses.A_BOLD)
+                put(y, 3 + len(row.label), row.detail)
+            elif row.kind == "window":
+                active = row.window_id == selected
+                style = curses.A_REVERSE if active else curses.A_NORMAL
+                if active:
+                    put(y, 1, " " * (width - 2), style)
+                    put(y, 1, "›", style | curses.A_BOLD)
+                put(y, 4, clipped(row.label, app_width), style | curses.A_BOLD)
+                put(y, 6 + app_width, row.detail, style)
+        if not rows:
+            put(2, 1, "No matching windows." if query else "No open windows.")
+        put(height - 1, 1, "↑↓ select   ↵ focus   esc cancel", curses.A_DIM)
+        screen.refresh()
+        key = screen.get_wch()
+        if key in ("\x1b", "\x03"):
+            return None
+        if key in ("\n", "\r", curses.KEY_ENTER) and selected:
+            return selected
+        if key in (curses.KEY_UP, curses.KEY_DOWN, "\x10", "\x0e") and ids:
+            step = -1 if key in (curses.KEY_UP, "\x10") else 1
+            selected = ids[(ids.index(selected) + step) % len(ids)]
+            continue
+        previous = query
+        if key in (curses.KEY_BACKSPACE, "\x7f", "\b"):
+            query = query[:-1]
+        elif key == "\x15":
+            query = ""
+        elif isinstance(key, str) and key.isprintable():
+            query += key
+        if query != previous:
+            rows = rows_for(data, query)
+            top = 0
+
+
+def main():
+    if sys.argv[1:2] == ["--pick"]:
+        directory = Path(sys.argv[2])
+        selected = curses.wrapper(picker, json.loads((directory / "windows").read_text()))
+        if selected:
+            (directory / "selected").write_text(selected)
+        return
+
+    data = snapshot()
+    if sys.argv[1:2] == ["--popup"]:
+        # Capture the desktop before Ghostty adds the picker's own window.
+        with tempfile.TemporaryDirectory(prefix="aerospace-ff-") as temp:
+            directory = Path(temp)
+            (directory / "windows").write_text(json.dumps(data))
+            subprocess.run(["/usr/bin/open", "-Wna", "Ghostty", "--args", "--title=" + TITLE,
+                            "-e", str(Path(__file__).resolve()), "--pick", temp], check=True)
+            result = directory / "selected"
+            if not result.exists():
+                return
+            selected = result.read_text()
+        # macOS can reactivate the previous app just after open -W returns.
+        time.sleep(0.25)
+    else:
+        selected = curses.wrapper(picker, data)
+    if selected:
+        subprocess.run(["aerospace", "focus", "--window-id", selected], check=True)
+
+
+if __name__ == "__main__":
+    main()

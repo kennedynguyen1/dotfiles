@@ -37,7 +37,7 @@ On a new Mac, open AeroSpace once and grant it access in **System Settings → P
 
 | Shortcut | Action |
 | --- | --- |
-| Option+F | Search open windows by app or title. Return focuses the selection, Esc cancels. |
+| Option+F | Browse the main display first, with numbered then alphabetic workspaces under each display, or type to filter. Arrow keys select a window, Return focuses it, and Esc cancels. |
 | Option+G | Open or focus Ghostty. |
 | Option+1–9 or Option+0 | Focus workspace 1–9 or 10. Add Shift to send the current window there. |
 | Control+Option+Tab | Focus the next monitor. |
